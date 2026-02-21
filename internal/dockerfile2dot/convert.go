@@ -175,15 +175,28 @@ func processCopyInstruction(
 ) Layer {
 	layer := newLayer(node, argReplacements, maxLabelLength)
 
+	// Check whether --link flag is present
+	hasLink := false
+	for _, flag := range node.Flags {
+		if flag == "--link" {
+			hasLink = true
+			break
+		}
+	}
+
 	// If there is a "--from" option, set the waitFor ID (skip scratch in hidden mode)
 	for _, flag := range node.Flags {
 		result := fromFlagRegex.FindSubmatch([]byte(flag))
 		if len(result) > 1 {
 			fromID := string(result[1])
 			if !shouldSkipScratchWaitFor(scratchMode, fromID) {
+				wfType := waitForType(waitForCopy)
+				if hasLink {
+					wfType = waitForType(waitForCopyLink)
+				}
 				layer.WaitFors = []WaitFor{{
 					ID:   fromID,
-					Type: waitForType(waitForCopy),
+					Type: wfType,
 				}}
 			}
 		}

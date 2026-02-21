@@ -138,6 +138,69 @@ func TestBuildDotFile(t *testing.T) {
 				`style="dashed,rounded", width=2 ];
 	external_image_1 [ color=grey20, fontcolor=grey20, label="scratch"`,
 		},
+		{
+			name: "legend contains COPY --link --from entry",
+			args: args{
+				simplifiedDockerfile: SimplifiedDockerfile{
+					Stages: []Stage{
+						{
+							Layers: []Layer{
+								{
+									Label:    "FROM scratch",
+									WaitFors: []WaitFor{{ID: "scratch", Type: waitForType(waitForFrom)}},
+								},
+							},
+						},
+					},
+					ExternalImages: []ExternalImage{{ID: "scratch", Name: "scratch"}},
+				},
+				edgestyle:      "default",
+				legend:         true,
+				maxLabelLength: 20,
+				nodesep:        "0.5",
+				ranksep:        "0.5",
+			},
+			wantContains: "COPY --link --from=",
+		},
+		{
+			name: "COPY --link --from edge uses odot arrowhead",
+			args: args{
+				simplifiedDockerfile: SimplifiedDockerfile{
+					ExternalImages: []ExternalImage{
+						{ID: "ubuntu", Name: "ubuntu"},
+						{ID: "scratch", Name: "scratch"},
+					},
+					Stages: []Stage{
+						{
+							Name: "base",
+							Layers: []Layer{
+								{
+									Label:    "FROM ubuntu AS base",
+									WaitFors: []WaitFor{{ID: "ubuntu", Type: waitForType(waitForFrom)}},
+								},
+							},
+						},
+						{
+							Layers: []Layer{
+								{
+									Label:    "FROM scratch",
+									WaitFors: []WaitFor{{ID: "scratch", Type: waitForType(waitForFrom)}},
+								},
+								{
+									Label:    "COPY --link --from=base /app /app",
+									WaitFors: []WaitFor{{ID: "base", Type: waitForType(waitForCopyLink)}},
+								},
+							},
+						},
+					},
+				},
+				edgestyle:      "default",
+				maxLabelLength: 20,
+				nodesep:        "0.5",
+				ranksep:        "0.5",
+			},
+			wantContains: "arrowhead=odot",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

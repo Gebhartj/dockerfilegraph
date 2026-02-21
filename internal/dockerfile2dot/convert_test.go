@@ -559,6 +559,89 @@ COPY app2.txt /app2.txt`),
 			},
 		},
 		{
+			name: "COPY --link --from",
+			args: args{
+				content: []byte(`
+# syntax=docker/dockerfile:1
+FROM ubuntu AS base
+FROM scratch
+COPY --link --from=base /app /app
+`),
+				maxLabelLength: 20,
+				scratchMode:    "collapsed",
+			},
+			want: SimplifiedDockerfile{
+				ExternalImages: []ExternalImage{
+					{ID: "ubuntu", Name: "ubuntu"},
+					{ID: "scratch", Name: "scratch"},
+				},
+				Stages: []Stage{
+					{
+						Name: "base",
+						Layers: []Layer{
+							{
+								Label:    "FROM ubuntu AS base",
+								WaitFors: []WaitFor{{ID: "ubuntu", Type: waitForType(waitForFrom)}},
+							},
+						},
+					},
+					{
+						Layers: []Layer{
+							{
+								Label:    "FROM scratch",
+								WaitFors: []WaitFor{{ID: "scratch", Type: waitForType(waitForFrom)}},
+							},
+							{
+								Label:    "COPY --link --fro...",
+								WaitFors: []WaitFor{{ID: "base", Type: waitForType(waitForCopyLink)}},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "COPY --from without --link",
+			args: args{
+				content: []byte(`
+FROM ubuntu AS base
+FROM scratch
+COPY --from=base /app /app
+`),
+				maxLabelLength: 20,
+				scratchMode:    "collapsed",
+			},
+			want: SimplifiedDockerfile{
+				ExternalImages: []ExternalImage{
+					{ID: "ubuntu", Name: "ubuntu"},
+					{ID: "scratch", Name: "scratch"},
+				},
+				Stages: []Stage{
+					{
+						Name: "base",
+						Layers: []Layer{
+							{
+								Label:    "FROM ubuntu AS base",
+								WaitFors: []WaitFor{{ID: "ubuntu", Type: waitForType(waitForFrom)}},
+							},
+						},
+					},
+					{
+						Layers: []Layer{
+							{
+								Label:    "FROM scratch",
+								WaitFors: []WaitFor{{ID: "scratch", Type: waitForType(waitForFrom)}},
+							},
+							{
+								Label:    "COPY --from=base ...",
+								WaitFors: []WaitFor{{ID: "base", Type: waitForType(waitForCopy)}},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
 			name: "Scratch mode hidden - multiple scratch images",
 			args: args{
 				content: []byte(`FROM scratch AS app1
