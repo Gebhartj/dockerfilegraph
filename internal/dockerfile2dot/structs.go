@@ -36,9 +36,10 @@ type ExternalImage struct {
 type waitForType int
 
 const (
-	waitForCopy  waitForType = iota // COPY dependency from another stage
-	waitForFrom                     // FROM dependency on another stage or image
-	waitForMount                    // MOUNT dependency for build cache
+	waitForCopy     waitForType = iota // COPY dependency from another stage
+	waitForFrom                        // FROM dependency on another stage or image
+	waitForMount                       // MOUNT dependency for build cache
+	waitForCopyLink                    // COPY --link dependency from another stage
 )
 
 // WaitFor holds the name of the stage or external image for which the builder

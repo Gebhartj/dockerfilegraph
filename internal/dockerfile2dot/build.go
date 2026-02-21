@@ -161,6 +161,11 @@ func addEdgesForStage(
 				if edgestyle == "default" {
 					edgeAttrs["style"] = "dashed"
 				}
+			} else if waitFor.Type == waitForType(waitForCopyLink) {
+				edgeAttrs["arrowhead"] = "odot"
+				if edgestyle == "default" {
+					edgeAttrs["style"] = "dashed"
+				}
 			} else if waitFor.Type == waitForType(waitForMount) {
 				edgeAttrs["arrowhead"] = "ediamond"
 				if edgestyle == "default" {
@@ -196,7 +201,8 @@ func addLegend(graph *gographviz.Escape, edgestyle string) {
 			"label": `<<table border="0" cellpadding="2" cellspacing="0" cellborder="0">
 	<tr><td align="right" port="i0">FROM&nbsp;...&nbsp;</td></tr>
 	<tr><td align="right" port="i1">COPY --from=...&nbsp;</td></tr>
-	<tr><td align="right" port="i2">RUN --mount=(.*)from=...&nbsp;</td></tr>
+	<tr><td align="right" port="i2">COPY --link --from=...&nbsp;</td></tr>
+	<tr><td align="right" port="i3">RUN --mount=(.*)from=...&nbsp;</td></tr>
 </table>>`,
 		},
 	)
@@ -209,6 +215,7 @@ func addLegend(graph *gographviz.Escape, edgestyle string) {
 	<tr><td port="i0">&nbsp;</td></tr>
 	<tr><td port="i1">&nbsp;</td></tr>
 	<tr><td port="i2">&nbsp;</td></tr>
+	<tr><td port="i3">&nbsp;</td></tr>
 </table>>`,
 		},
 	)
@@ -224,12 +231,21 @@ func addLegend(graph *gographviz.Escape, edgestyle string) {
 		copyEdgeAttrs,
 	)
 
+	copyLinkEdgeAttrs := map[string]string{"arrowhead": "odot"}
+	if edgestyle == "default" {
+		copyLinkEdgeAttrs["style"] = "dashed"
+	}
+	_ = graph.AddPortEdge(
+		"key", "i2:e", "key2", "i2:w", true,
+		copyLinkEdgeAttrs,
+	)
+
 	mountEdgeAttrs := map[string]string{"arrowhead": "ediamond"}
 	if edgestyle == "default" {
 		mountEdgeAttrs["style"] = "dotted"
 	}
 	_ = graph.AddPortEdge(
-		"key", "i2:e", "key2", "i2:w", true,
+		"key", "i3:e", "key2", "i3:w", true,
 		mountEdgeAttrs,
 	)
 }
